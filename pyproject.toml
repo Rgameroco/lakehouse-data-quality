@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lakehouse-data-quality"
+version = "0.1.0"
+description = "Framework ligero y declarativo de calidad de datos para tablas de un lakehouse (Parquet)"
+requires-python = ">=3.9"
+dependencies = [
+    "pyarrow>=12",
+    "pyyaml>=6",
+    "requests>=2.28",
+]
+
+[project.optional-dependencies]
+aws = ["boto3>=1.28"]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
