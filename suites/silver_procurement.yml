@@ -1,0 +1,120 @@
+# Suite de calidad para la capa silver del pipeline de contrataciones públicas del Perú (OCDS).
+#
+# severity: error -> si falla, se bloquea el refresco de gold (código de salida 2).
+# severity: warn  -> si falla, se publica igual pero se avisa (código de salida 1).
+# Si se omite severity, se asume error: ante la duda, no se publica.
+#
+# En OCDS los IDs de adjudicación y contrato se repiten entre procesos ("A1", "C1"),
+# por eso las claves y las referencias son compuestas: (ocid, award_id).
+
+suite: silver_procurement
+
+checks:
+  # ---------- tenders ----------
+  - name: tenders_min_rows
+    type: row_count
+    table: tenders
+    min: 5
+
+  - name: tenders_ocid_not_null
+    type: not_null
+    table: tenders
+    column: ocid
+
+  - name: tenders_ocid_unique
+    type: unique
+    table: tenders
+    column: ocid
+
+  - name: tenders_currency_accepted
+    type: accepted_values
+    table: tenders
+    column: currency
+    values: [PEN, USD, EUR]
+    severity: warn
+
+  - name: tenders_fresh
+    type: freshness
+    table: tenders
+    column: date_published
+    max_age_days: 3
+    severity: warn
+
+  # ---------- awards ----------
+  - name: awards_key_unique
+    type: unique
+    table: awards
+    columns: [ocid, award_id]
+
+  - name: awards_amount_non_negative
+    type: numeric_range
+    table: awards
+    column: amount
+    min: 0
+
+  - name: awards_status_accepted
+    type: accepted_values
+    table: awards
+    column: status
+    values: [pending, active, cancelled, unsuccessful]
+    severity: warn
+
+  # ---------- award_suppliers ----------
+  - name: award_suppliers_supplier_not_null
+    type: not_null
+    table: award_suppliers
+    column: supplier_id
+
+  # Advertencia y no error: un proveedor extranjero puede no tener RUC peruano.
+  - name: award_suppliers_ruc_format
+    type: regex
+    table: award_suppliers
+    column: supplier_id
+    pattern: '^PE-RUC-\d{11}$'
+    severity: warn
+
+  - name: award_suppliers_award_exists
+    type: referential_integrity
+    table: award_suppliers
+    columns: [ocid, award_id]
+    reference:
+      table: awards
+      columns: [ocid, award_id]
+
+  # ---------- contracts ----------
+  - name: contracts_key_unique
+    type: unique
+    table: contracts
+    columns: [ocid, contract_id]
+
+  - name: contracts_award_exists
+    type: referential_integrity
+    table: contracts
+    columns: [ocid, award_id]
+    reference:
+      table: awards
+      columns: [ocid, award_id]
+
+  - name: contracts_amount_non_negative
+    type: numeric_range
+    table: contracts
+    column: amount
+    min: 0
+
+  - name: contracts_status_accepted
+    type: accepted_values
+    table: contracts
+    column: status
+    values: [pending, active, cancelled, terminated]
+    severity: warn
+
+  # ---------- parties ----------
+  - name: parties_party_id_not_null
+    type: not_null
+    table: parties
+    column: party_id
+
+  - name: parties_ruc_unique_per_process
+    type: unique
+    table: parties
+    columns: [ocid, party_id]
