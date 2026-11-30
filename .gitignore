@@ -6,7 +6,7 @@ venv/
 .pytest_cache/
 
 # datos generados (nunca se suben al repo)
-data/
+/data/
 
 # reportes e historial de ejecuciones locales
-reports/
+/reports/
